@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../core/utils.dart';
 import '../models/models.dart';
 
@@ -43,26 +45,81 @@ class AppState extends ChangeNotifier {
       .toList()
     ..sort((a, b) => b.rating.compareTo(a.rating));
 
+  // ---- session persistence ----
+  Future<void> restore() async {
+    final p = await SharedPreferences.getInstance();
+    final r = p.getString('role');
+    if (r == null) return;
+    role = Role.values.byName(r);
+    profile = Profile(
+        name: p.getString('name') ?? '',
+        phone: p.getString('phone') ?? '',
+        car: p.getString('car') ?? '',
+        address: p.getString('address') ?? '',
+        source: p.getString('source') ?? '');
+    if (role == Role.captain) {
+      final id = p.getString('captainId') ?? 'c0';
+      me = employees.firstWhere((e) => e.id == id, orElse: () {
+        final e = Employee(id, profile.name, profile.phone, 0, 0, 0);
+        employees.add(e);
+        return e;
+      });
+    }
+    notifyListeners();
+  }
+
+  Future<void> _save() async {
+    final p = await SharedPreferences.getInstance();
+    if (role == null) {
+      await p.clear();
+      return;
+    }
+    await p.setString('role', role!.name);
+    await p.setString('name', profile.name);
+    await p.setString('phone', profile.phone);
+    await p.setString('car', profile.car);
+    await p.setString('address', profile.address);
+    await p.setString('source', profile.source);
+    await p.setString('captainId', me.id);
+  }
+
   // ---- auth ----
   void signInCustomer({Profile? p}) {
     role = Role.customer;
     profile = p ?? Profile(name: 'Mohamed', phone: '+201000000000', car: 'Toyota Corolla 2020', address: 'Smouha, Alexandria');
+    _save();
     notifyListeners();
   }
 
-  void signInCaptain() {
+  final _captainByEmail = <String, Employee>{};
+
+  void signUpCaptain(String name, String phone, String email) {
+    final e = Employee('c${DateTime.now().millisecondsSinceEpoch}', name, phone, 0, 0, 0);
+    employees.add(e);
+    _captainByEmail[email.trim().toLowerCase()] = e;
+    me = e;
+    profile = Profile(name: name, phone: phone);
     role = Role.captain;
+    _save();
+    notifyListeners();
+  }
+
+  void signInCaptain([String email = '']) {
+    me = _captainByEmail[email.trim().toLowerCase()] ?? employees.first;
+    role = Role.captain;
+    _save();
     notifyListeners();
   }
 
   void signOut() {
     role = null;
+    _save();
     notifyListeners();
   }
 
   // ---- customer actions ----
-  void book(List<Service> s, DateTime when, Employee e, String address) {
-    orders.add(Order(_id++, profile.name, profile.phone, address, profile.car, s, when, e, mine: true));
+  void book(List<Service> s, DateTime when, Employee e, String address, {LatLng? pos}) {
+    orders.add(Order(_id++, profile.name, profile.phone, address, profile.car, s, when, e, mine: true, pos: pos));
     notifyListeners();
   }
 
@@ -93,7 +150,8 @@ class AppState extends ChangeNotifier {
   /// Demo helper: pretends a customer just booked this captain.
   void simulateIncoming() {
     orders.add(Order(_id++, 'Sara Mahmoud', '+201099887766', 'Stanley, Alexandria', 'Mazda 3',
-        [allServices[0], allServices[2]], DateTime.now().add(const Duration(hours: 2)), me));
+        [allServices[0], allServices[2]], DateTime.now().add(const Duration(hours: 2)), me,
+        pos: const LatLng(31.2156, 29.9553)));
     notifyListeners();
   }
 
@@ -105,5 +163,6 @@ class AppState extends ChangeNotifier {
 
 class AppScope extends InheritedNotifier<AppState> {
   const AppScope({super.key, required AppState state, required super.child}) : super(notifier: state);
+  static AppState read(BuildContext c) => c.getInheritedWidgetOfExactType<AppScope>()!.notifier!;
   static AppState of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<AppScope>()!.notifier!;
 }

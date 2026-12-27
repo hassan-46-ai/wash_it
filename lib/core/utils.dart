@@ -10,6 +10,9 @@ class Img {
   static const car = 'assets/images/car_cutout.png';
 }
 
+bool isEmail(String s) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s.trim());
+bool isPhone(String s) => RegExp(r'^\+?[0-9 ]{8,15}$').hasMatch(s.trim());
+
 String _p(int n) => n.toString().padLeft(2, '0');
 String fmtWhen(DateTime d) => '${_p(d.day)}/${_p(d.month)}/${d.year} • ${_p(d.hour)}:${_p(d.minute)}';
 
@@ -31,6 +34,10 @@ Future<void> _open(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.ext
 void callPhone(String phone) => _open('tel:$phone');
 void openMap(String address) =>
     _open('https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(address)}');
+
+void openOrderMap(Order o) => o.pos == null
+    ? openMap(o.address)
+    : _open('https://www.google.com/maps/dir/?api=1&destination=${o.pos!.latitude},${o.pos!.longitude}');
 
 /// Replace the whole stack with a fade transition.
 void goTo(BuildContext c, Widget page) => Navigator.pushAndRemoveUntil(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/config.dart';
 import '../../core/glass.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
@@ -119,12 +120,13 @@ class SlotsTab extends StatelessWidget {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 110), children: [
       Row(children: [
         const Expanded(child: Text('My slots', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800))),
-        TextButton.icon(
+        if (kDemoMode)
+          TextButton.icon(
             onPressed: a.simulateIncoming,
             icon: const Icon(Icons.notifications_active, size: 18),
             label: const Text('Simulate request')),
       ]),
-      if (list.isEmpty) const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: Text('No upcoming slots'))),
+      if (list.isEmpty) const EmptyState('No upcoming slots', 'New requests will appear here.'),
       for (final o in list)
         GlassCard(
           onTap: o.status == Status.pending
@@ -139,7 +141,7 @@ class SlotsTab extends StatelessWidget {
             Text(o.servicesText, style: const TextStyle(color: Colors.white70)),
             const SizedBox(height: 6),
             _action(Icons.schedule, fmtWhen(o.when), () {}),
-            _action(Icons.location_on, o.address, () => openMap(o.address)),
+            _action(Icons.location_on, o.address, () => openOrderMap(o)),
             _action(Icons.phone, o.phone, () => callPhone(o.phone)),
             const SizedBox(height: 8),
             if (o.status == Status.pending) PrimaryButton('Accept order  •  EGP ${o.total.toInt()}', onTap: () => a.accept(o)),

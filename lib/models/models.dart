@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 enum Role { customer, captain }
 
@@ -44,12 +45,13 @@ class Order {
   final DateTime when;
   final Employee employee;
   final bool mine; // placed by the signed-in customer
+  final LatLng? pos; // pinned map location
   Status status = Status.pending;
   final List<String> before = [], after = [];
   bool paid = false;
   int? rating;
   Order(this.id, this.customerName, this.phone, this.address, this.car, this.services, this.when,
-      this.employee, {this.mine = false});
+      this.employee, {this.mine = false, this.pos});
   double get total => services.fold(0, (s, e) => s + e.price);
   String get servicesText => services.map((e) => e.name).join(' + ');
 }

@@ -34,7 +34,7 @@ class OrdersTab extends StatelessWidget {
     final a = AppScope.of(context);
     final list = a.customerOrders;
     if (list.isEmpty) {
-      return const Center(child: Text('No orders yet.\nBook your first wash!', textAlign: TextAlign.center));
+      return const SingleChildScrollView(child: EmptyState('No orders yet', 'Book your first wash and it will show up here.'));
     }
     return ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 110), children: [
       for (final o in list)

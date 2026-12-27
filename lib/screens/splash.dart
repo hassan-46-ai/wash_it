@@ -2,7 +2,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../core/glass.dart';
 import '../core/utils.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
 import 'auth.dart';
+import 'captain/captain_shell.dart';
+import 'customer/customer_shell.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -13,9 +17,18 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late final AnimationController _c =
       AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))
-        ..forward().whenComplete(() {
-          if (mounted) goTo(context, const AuthScreen());
-        });
+        ..forward().whenComplete(_next);
+
+  Future<void> _next() async {
+    final a = AppScope.read(context);
+    await a.restore();
+    if (!mounted) return;
+    goTo(context, switch (a.role) {
+      Role.customer => const CustomerShell(),
+      Role.captain => const CaptainShell(),
+      null => const AuthScreen(),
+    });
+  }
 
   @override
   void dispose() {
@@ -23,7 +36,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     super.dispose();
   }
 
-  List<Widget> _bubbles(double t, Size s) => List.generate(16, (i) {
+  List<Widget> _bubbles(double t, Size s) => List.generate(10, (i) {
         final r = Random(i);
         final size = 10 + r.nextDouble() * 36;
         final y = 1 - ((t * (.6 + r.nextDouble() * .9) + r.nextDouble()) % 1);

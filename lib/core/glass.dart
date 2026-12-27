@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/models.dart';
 import 'theme.dart';
 import 'utils.dart';
@@ -95,31 +96,83 @@ class GlassScaffold extends StatelessWidget {
       );
 }
 
-class PrimaryButton extends StatelessWidget {
+class PrimaryButton extends StatefulWidget {
   final String label;
   final IconData? icon;
   final VoidCallback? onTap;
   const PrimaryButton(this.label, {super.key, this.icon, this.onTap});
+  @override
+  State<PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<PrimaryButton> {
+  bool _down = false;
+  void _set(bool v) => setState(() => _down = v);
 
   @override
-  Widget build(BuildContext context) => Opacity(
-        opacity: onTap == null ? .45 : 1,
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      child: Opacity(
+        opacity: enabled ? 1 : .45,
         child: GestureDetector(
-          onTap: onTap,
-          child: Container(
-            height: 54,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Colors.white, Color(0xFFD6EEFF)]),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(.2), blurRadius: 16, offset: const Offset(0, 6))],
+          onTapDown: enabled ? (_) => _set(true) : null,
+          onTapCancel: () => _set(false),
+          onTapUp: (_) => _set(false),
+          onTap: enabled
+              ? () {
+                  HapticFeedback.lightImpact();
+                  widget.onTap!();
+                }
+              : null,
+          child: AnimatedScale(
+            scale: _down ? .97 : 1,
+            duration: const Duration(milliseconds: 100),
+            child: Container(
+              height: 54,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: [Colors.white, Color(0xFFD6EEFF)]),
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(.2), blurRadius: 16, offset: const Offset(0, 6))],
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (widget.icon != null) ...[Icon(widget.icon, color: kPrimary), const SizedBox(width: 8)],
+                Text(widget.label, style: const TextStyle(color: kPrimary, fontSize: 16, fontWeight: FontWeight.w800)),
+              ]),
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, color: kPrimary), const SizedBox(width: 8)],
-              Text(label, style: const TextStyle(color: kPrimary, fontSize: 16, fontWeight: FontWeight.w800)),
-            ]),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class SectionTitle extends StatelessWidget {
+  final String text;
+  const SectionTitle(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.fromLTRB(4, 18, 0, 10),
+      child: Text(text, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)));
+}
+
+class EmptyState extends StatelessWidget {
+  final String title, subtitle;
+  const EmptyState(this.title, this.subtitle, {super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 48),
+        child: Column(children: [
+          Opacity(opacity: .9, child: Image.asset(Img.mascot, height: 110)),
+          const SizedBox(height: 14),
+          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+        ]),
       );
 }
 

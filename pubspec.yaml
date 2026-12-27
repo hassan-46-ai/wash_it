@@ -1,7 +1,7 @@
 name: cartoon_clean_car
 description: Cartoon Clean Car - on-demand car wash app (customer + captain).
 publish_to: none
-version: 1.0.0
+version: 1.0.0+1
 environment:
   sdk: '>=3.0.0 <4.0.0'
 dependencies:
@@ -9,7 +9,27 @@ dependencies:
     sdk: flutter
   image_picker: ^1.0.7
   url_launcher: ^6.2.5
+  shared_preferences: ^2.2.3
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  geolocator: ^12.0.0
+  http: ^1.2.1
+dev_dependencies:
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.0
 flutter:
   uses-material-design: true
   assets:
     - assets/images/
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icon/app_icon.png
+  adaptive_icon_background: "#0063CF"
+  adaptive_icon_foreground: assets/icon/app_icon_fg.png
+flutter_native_splash:
+  color: "#0063CF"
+  image: assets/icon/splash_logo.png
+  android_12:
+    color: "#0063CF"
+    image: assets/icon/splash_logo.png

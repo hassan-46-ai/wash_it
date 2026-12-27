@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/glass.dart';
+import '../core/theme.dart';
 import '../core/utils.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
@@ -19,16 +20,16 @@ class _AuthScreenState extends State<AuthScreen> {
 
   void _submit() {
     final a = AppScope.of(context);
-    if (email.text.trim().isEmpty || pass.text.length < 4) {
+    if (!isEmail(email.text) || pass.text.length < 6) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Enter a valid email and a password (4+ chars)')));
+          .showSnackBar(const SnackBar(content: Text('Enter a valid email and a password (6+ characters)')));
       return;
     }
-    if (role == Role.captain) {
-      a.signInCaptain();
+    if (signup) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => OnboardingScreen(role: role, email: email.text)));
+    } else if (role == Role.captain) {
+      a.signInCaptain(email.text);
       goTo(context, const CaptainShell());
-    } else if (signup) {
-      Navigator.push(context, MaterialPageRoute(builder: (_) => const OnboardingScreen()));
     } else {
       a.signInCustomer();
       goTo(context, const CustomerShell());
@@ -72,9 +73,8 @@ class _AuthScreenState extends State<AuthScreen> {
               GlassField('Email', Icons.email_outlined, controller: email, type: TextInputType.emailAddress),
               GlassField('Password', Icons.lock_outline, controller: pass, obscure: true),
               const SizedBox(height: 4),
-              PrimaryButton(signup && role == Role.customer ? 'Continue' : 'Login', onTap: _submit),
-              if (role == Role.customer)
-                TextButton(
+              PrimaryButton(signup ? 'Continue' : 'Login', onTap: _submit),
+              TextButton(
                     onPressed: () => setState(() => signup = !signup),
                     child: Text(signup ? 'I already have an account' : "New here? Sign up",
                         style: const TextStyle(color: Colors.white))),
@@ -86,13 +86,16 @@ class _AuthScreenState extends State<AuthScreen> {
 
 /// Step 1: name + phone. Step 2: car, address, how did you hear about us.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  final Role role;
+  final String email;
+  const OnboardingScreen({super.key, this.role = Role.customer, this.email = ''});
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   int step = 0;
+  int get steps => widget.role == Role.captain ? 1 : 2;
   final name = TextEditingController(), phone = TextEditingController();
   final car = TextEditingController(), address = TextEditingController();
   String? source;
@@ -100,10 +103,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _next() {
     final ok = step == 0
-        ? name.text.trim().isNotEmpty && phone.text.trim().length >= 8
+        ? name.text.trim().length >= 2 && isPhone(phone.text)
         : car.text.trim().isNotEmpty && address.text.trim().isNotEmpty && source != null;
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please complete all fields')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please check your details (valid phone, all fields filled)')));
+      return;
+    }
+    if (step == 0 && widget.role == Role.captain) {
+      AppScope.read(context).signUpCaptain(name.text.trim(), phone.text.trim(), widget.email);
+      goTo(context, const CaptainShell());
       return;
     }
     if (step == 0) return setState(() => step = 1);
@@ -114,9 +122,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) => GlassScaffold(
-        title: 'Step ${step + 1} of 2',
+        title: widget.role == Role.captain ? 'Join as a captain' : 'Step ${step + 1} of 2',
         body: ListView(padding: const EdgeInsets.all(20), children: [
-          LinearProgressIndicator(value: (step + 1) / 2, minHeight: 6, backgroundColor: Colors.white24, color: Colors.white),
+          LinearProgressIndicator(value: (step + 1) / steps, minHeight: 6, backgroundColor: Colors.white24, color: Colors.white),
           const SizedBox(height: 24),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 350),
@@ -138,13 +146,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       const SizedBox(height: 8),
                       Wrap(spacing: 8, runSpacing: 8, children: [
                         for (final s in sources)
-                          ChoiceChip(label: Text(s), selected: source == s, onSelected: (_) => setState(() => source = s)),
+                          ChoiceChip(label: Text(s, style: TextStyle(color: source == s ? kPrimary : Colors.white, fontWeight: FontWeight.w600)), selected: source == s, onSelected: (_) => setState(() => source = s)),
                       ]),
                     ]),
             ),
           ),
           const SizedBox(height: 8),
-          PrimaryButton(step == 0 ? 'Next' : 'Finish', onTap: _next),
+          PrimaryButton(step == steps - 1 ? 'Finish' : 'Next', onTap: _next),
         ]),
       );
 }

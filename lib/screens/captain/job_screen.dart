@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/glass.dart';
+import '../../core/osm.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../models/models.dart';
@@ -62,12 +63,13 @@ class JobScreen extends StatelessWidget {
             Text('${o.car}  •  ${o.servicesText}'),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: OutlinedButton.icon(onPressed: () => openMap(o.address), icon: const Icon(Icons.map), label: const Text('Navigate'))),
+              Expanded(child: OutlinedButton.icon(onPressed: () => openOrderMap(o), icon: const Icon(Icons.map), label: const Text('Navigate'))),
               const SizedBox(width: 10),
               Expanded(child: OutlinedButton.icon(onPressed: () => callPhone(o.phone), icon: const Icon(Icons.call), label: const Text('Call'))),
             ]),
           ]),
         ),
+        if (o.pos != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: MiniMap(o.pos!, height: 170)),
         if (o.status == Status.accepted)
           PrimaryButton('I have arrived – start washing', icon: Icons.flag, onTap: () => a.start(o)),
         if (working || o.status == Status.completed) ...[

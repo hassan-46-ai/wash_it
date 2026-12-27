@@ -1,26 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 import '../../core/glass.dart';
+import '../../core/osm.dart';
+import 'map_picker.dart';
 import '../../core/theme.dart';
 import '../../core/utils.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 
 class BookingScreen extends StatefulWidget {
-  const BookingScreen({super.key});
+  final Service? initial;
+  const BookingScreen({super.key, this.initial});
   @override
   State<BookingScreen> createState() => _BookingScreenState();
 }
 
 class _BookingScreenState extends State<BookingScreen> {
-  final picked = <Service>{};
+  late final picked = <Service>{if (widget.initial != null) widget.initial!};
   DateTime? date;
   TimeOfDay? time;
   Employee? captain;
+  LatLng? pos;
   TextEditingController? address;
 
   DateTime? get when =>
       date == null || time == null ? null : DateTime(date!.year, date!.month, date!.day, time!.hour, time!.minute);
   double get total => picked.fold(0, (s, e) => s + e.price);
+
+  Future<void> _pickOnMap() async {
+    final r = await Navigator.push<(LatLng, String)>(
+        context, MaterialPageRoute(builder: (_) => MapPickerScreen(initial: pos)));
+    if (r != null) setState(() { pos = r.$1; address!.text = r.$2; });
+  }
 
   Widget _section(String t) => Padding(
       padding: const EdgeInsets.fromLTRB(4, 14, 0, 10),
@@ -54,7 +65,7 @@ class _BookingScreenState extends State<BookingScreen> {
     final w = when;
     return GlassScaffold(
       title: 'Book a wash',
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 24), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 0, 16, 110), children: [
         _section('1. What does your car need?'),
         for (final s in allServices)
           GlassCard(
@@ -77,6 +88,11 @@ class _BookingScreenState extends State<BookingScreen> {
         ]),
         _section('3. Location'),
         GlassField('Where should we come?', Icons.location_on_outlined, controller: address, lines: 2),
+        OutlinedButton.icon(
+            onPressed: _pickOnMap,
+            icon: const Icon(Icons.map_outlined),
+            label: Text(pos == null ? 'Pick on map' : 'Location pinned - change')),
+        if (pos != null) Padding(padding: const EdgeInsets.only(top: 12), child: MiniMap(pos!, height: 140)),
         if (w != null) ...[
           _section('4. Choose your captain'),
           for (final e in a.availableAt(w))
@@ -91,7 +107,7 @@ class _BookingScreenState extends State<BookingScreen> {
                     Text(e.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                     Row(children: [
                       Stars(e.rating, size: 14),
-                      Text('  ${e.rating.toStringAsFixed(1)} (${e.ratingCount})',
+                      Text(e.ratingCount == 0 ? '  New' : '  ${e.rating.toStringAsFixed(1)} (${e.ratingCount})',
                           style: const TextStyle(fontSize: 12, color: Colors.white70)),
                     ]),
                     Text('${e.washed} cars washed', style: const TextStyle(fontSize: 12, color: Colors.white70)),
@@ -101,17 +117,21 @@ class _BookingScreenState extends State<BookingScreen> {
               ]),
             ),
         ],
-        const SizedBox(height: 12),
-        PrimaryButton('Confirm  •  EGP ${total.toInt()}',
-            onTap: picked.isEmpty || captain == null || address!.text.trim().isEmpty
-                ? null
-                : () {
-                    a.book(picked.toList(), w!, captain!, address!.text.trim());
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text('Request sent to ${captain!.name}')));
-                  }),
       ]),
+      bottom: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: PrimaryButton('Confirm booking  •  EGP ${total.toInt()}',
+              onTap: picked.isEmpty || captain == null || address!.text.trim().isEmpty
+                  ? null
+                  : () {
+                      a.book(picked.toList(), w!, captain!, address!.text.trim(), pos: pos);
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text('Request sent to ${captain!.name}')));
+                    }),
+        ),
+      ),
     );
   }
 }
